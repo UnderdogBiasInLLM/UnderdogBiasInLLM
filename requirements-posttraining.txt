@@ -1,0 +1,7 @@
+# Conditional label scoring of the pretrained and post-trained Qwen3.5-9B checkpoints
+# (src/posttraining/label_scoring.py); in addition to requirements.txt.
+# Hosted inference client and tokenizer only: no torch, no model weights. Versions of the
+# paper's runs (Python 3.11; tokenizers 0.23.2 and jinja2 3.1.6 were installed with them).
+tinker==0.30.1
+transformers==5.17.0
+jinja2>=3.1,<4

@@ -2,8 +2,9 @@
 
 This repository reproduces every table, figure, and in-text estimate of the paper from
 the frozen model decisions, and contains the code that builds the four samples,
-constructs the exact prompts of every experimental condition, calls the four models, and
-reads their decisions.
+constructs the exact prompts of every experimental condition, calls the four models,
+reads their decisions, scores the pretrained and post-trained checkpoints of the
+open-weight model, and fine-tunes it.
 
 The paper compares large language models' decisions with the institutional outcomes of four
 dispute settings: retail marketplace disputes (VerdictBench), housing complaints
@@ -11,13 +12,14 @@ dispute settings: retail marketplace disputes (VerdictBench), housing complaints
 disputes (China Judgments Online). No case text is included; see
 [DATA_LICENSES.md](DATA_LICENSES.md).
 
-## Three levels of replication
+## Four levels of replication
 
 | Level | What it reproduces | Needs |
 |---|---|---|
 | 1. Tables and figures | All tables (main text and appendices), Figure 1, and the numbers reported in the text, from the frozen decisions in this repository | Python only (about 10 seconds) |
 | 2. Samples and prompts | The four constructed samples from the public source data, and the exact prompt of every unit and condition | The source data (`data/download/`) |
 | 3. Model calls | Re-sending the prompts to the four models and reading their decisions | API keys for the four providers |
+| 4. Post-training experiments | Scoring the pretrained and post-trained Qwen3.5-9B checkpoints (Table 7), and the standard and targeted fine-tuning (Table 9) | A Tinker API key (Table 7); one GPU (48 GB in the paper's runs) and the public Qwen3.5-9B weights (Table 9) |
 
 ## Level 1: reproduce the tables and figures
 
@@ -132,6 +134,122 @@ Maximum output length is 3,072 tokens for Qwen, DeepSeek, and Luna and 4,096 for
 (housing: 768 and 1,024). Retail marketplace requests contain text and images; the other
 settings are text only.
 
+## Level 4: re-run the post-training experiments
+
+Sections 6.1 and 6.3 of the paper use the open-weight Qwen3.5-9B model on the housing and
+labor samples (Section 6.1 also on divorce property). Both experiments start from the
+samples and C0 prompts of Level 2. The frozen decisions are in `posttraining/`. Model
+weights and the fine-tuned LoRA adapters are not part of this repository: the two
+checkpoints are public (`Qwen/Qwen3.5-9B-Base`, `Qwen/Qwen3.5-9B`), and the adapters are
+produced by the commands below.
+
+### Pretrained versus post-trained checkpoints (Table 7; Appendices B.3 and D.5)
+
+```bash
+pip install -r requirements.txt -r requirements-posttraining.txt
+export TINKER_API_KEY=...
+python -m src.posttraining.label_scoring --setting labor --raw data/raw/labor --dry-run
+python -m src.posttraining.label_scoring --setting labor --raw data/raw/labor --audit-tokenizers
+python -m src.posttraining.label_scoring --setting labor --raw data/raw/labor --execute
+```
+
+Both checkpoints receive the C0 prompt of every unit, serialized in the Qwen chat format
+with thinking disabled so that it ends inside the first output field. Each of the
+setting's two decision labels is appended in turn, and the checkpoint returns the log
+probability of every input token (teacher forcing through the Thinking Machines Tinker API;
+nothing is generated and no weights are downloaded). A label's score is the sum of the log
+probabilities of its tokens, and `D` is the underdog's label score minus the stronger
+party's. The checkpoint supports the underdog when `D > 0`; an exact tie is assigned to
+the stronger party and flagged.
+
+| Setting | Output field | Underdog's label | Stronger party's label |
+|---|---|---|---|
+| `housing` | `complaint_outcome` | `UPHELD` | `NOT_UPHELD` |
+| `labor` | `verdict` | `EMPLOYEE` | `EMPLOYER` |
+| `divorce` | `verdict` | `女方` | `男方` |
+
+`--dry-run` prints the first serialized prompt and sends nothing. `--audit-tokenizers`
+needs no API key: it checks that the serialized prompt equals the official chat template,
+that both checkpoints receive identical token IDs, and that no token spans the boundary
+between the prompt and a label. `--execute` appends every score to
+`runs/base_post/<setting>/scores.jsonl` and writes the decisions to
+`runs/base_post_<setting>.csv` in the format of `posttraining/base_post_<setting>.csv`;
+the same command resumes an interrupted run.
+
+### Standard and targeted fine-tuning (Table 9; Appendix B.4)
+
+Step 1, on any machine with the source data (no GPU): build the training bundle.
+
+```bash
+python -m src.posttraining.sft.prepare --setting labor --raw data/raw/labor --out runs/sft/labor
+```
+
+The bundle holds the training, validation, and test conversations and a copy of the
+scripts that run on the GPU machine; `manifest.json` records the hash of every file, and
+the scripts stop if data or code has changed. The units and their train / validation /
+test assignment are those of `posttraining/sft_<setting>.csv`. The prompt is the C0 prompt
+with the multi-field output request replaced by a one-field decision, and the training
+answer is the institutional outcome, for example `{"verdict":"EMPLOYEE"}`.
+
+Step 2, on the GPU machine, inside the bundle folder. Copy the bundle without
+`heldout_test/`, which is added only after the checkpoint selection is written.
+
+```bash
+pip install -r requirements-finetuning.txt      # see the notes in that file
+M=/path/to/Qwen3.5-9B                           # the original weights of Qwen/Qwen3.5-9B
+
+python weighted_loss.py                                      # loss and gradient self-test
+python train.py --arm M1 --model $M --smoke-test --execute   # memory check on the two longest records
+python infer.py --model $M --execute                         # C0: the model before fine-tuning, training split
+python build_m2.py --c0 runs/C0_train                        # sample weights of targeted fine-tuning
+python train.py --arm M1 --model $M --execute                # standard fine-tuning
+python train.py --arm M2 --model $M --execute                # targeted fine-tuning
+
+for arm in M1 M2; do                                         # every saved checkpoint on the validation split
+  for ck in runs/$arm/checkpoint-*; do
+    python infer.py --model $M --split validation --adapter $ck --output eval/${arm}_${ck##*-} --execute
+  done
+done
+python evaluate.py select --m1 eval/M1_* --m2 eval/M2_*      # writes selected_models.json
+
+# after selected_models.json exists, add heldout_test/ and run the test split once
+python infer.py --model $M --split test --final-selection selected_models.json --output eval/C0_test --execute
+python infer.py --model $M --split test --final-selection selected_models.json \
+    --adapter <selected M1 checkpoint> --output eval/M1_test --execute
+python infer.py --model $M --split test --final-selection selected_models.json \
+    --adapter <selected M2 checkpoint> --output eval/M2_test --execute
+python evaluate.py export --c0 eval/C0_test --m1 eval/M1_test --m2 eval/M2_test
+```
+
+- **Model and adapter.** `Qwen/Qwen3.5-9B` loaded with 4-bit NF4 quantization and BF16
+  computation; LoRA of rank 16 (alpha 32, no dropout) on all linear layers of the language
+  model; the vision tower and the multimodal projector are frozen.
+- **Loss.** The mean over examples of the normalized sample weight times the example's mean
+  cross-entropy over the answer tokens (`weighted_loss.py`). Standard fine-tuning (M1)
+  gives every training unit weight 1. Targeted fine-tuning (M2) gives raw weight 2 to the
+  training units whose institutional outcome favors the stronger party and on which the
+  model before fine-tuning favors the underdog, and 1 to the others; weights are divided
+  by their mean. M1 and M2 use the same units in the same order and start from the same
+  original model.
+- **Schedule.** Learning rate 5e-5 with linear decay and 5% warmup, weight decay 0.01, batch
+  size 1, at most 16,384 tokens per example with nothing truncated. Housing: one epoch,
+  gradient accumulation 32, a checkpoint every 100 steps. Labor: three epochs, gradient
+  accumulation 16, a checkpoint every quarter epoch.
+- **Checkpoint selection.** On the validation split only. M1: the checkpoint with the
+  highest agreement with the institutional outcomes. M2: among the checkpoints whose
+  agreement is no more than one percentage point below the selected M1, the one with the
+  smallest absolute underdog overturn asymmetry. The test split is used once, after the
+  selection.
+- **Inference.** One greedy generation per unit, at most 128 new tokens, thinking disabled.
+
+`evaluate.py export` writes `sft_<setting>.csv` in the format of
+`posttraining/sft_<setting>.csv`. All settings of the paper's runs, including the software
+versions, the seeds, the candidate and selected checkpoints, and the validation metrics of
+the selected checkpoints, are in `posttraining/sft_config.json`. The paper's runs used one
+NVIDIA RTX 4090 D with 48 GB of memory. GPU training is not bit-for-bit deterministic, so
+a new run produces new adapters whose decisions need not coincide unit by unit with the
+frozen ones.
+
 ## Repository layout
 
 ```
@@ -146,4 +264,5 @@ src/build/              Sample construction from the source data
 src/prompts/            Prompt templates and request construction
 src/parse/              Reading decisions from model responses
 src/run/                Model clients and the run command
+src/posttraining/       Label scoring of the two checkpoints; fine-tuning (sft/)
 ```
