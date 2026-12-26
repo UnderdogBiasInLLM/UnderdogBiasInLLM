@@ -8,9 +8,10 @@ Steps:
    have that condition in ``decisions/decisions_<setting>.csv`` (all units, except the
    retail marketplace opinion arms, which use the disputes with juror votes on both sides).
 2. Records: ``src.build.<setting>.load_records(raw, unit_ids)`` from the source data you
-   downloaded (``--raw``; see ``data/download/<setting>.md``). For housing, ``--raw`` is a
-   JSONL file (or a folder holding ``housing_records.jsonl``) of
-   {unit_id, case_record, complaint_head}. Retail marketplace runs need ``--image-dir`` so
+   downloaded (``--raw``; see ``data/download/<setting>.md``). For housing, ``--raw`` is the
+   folder with the report pages, or a JSONL file (or a folder holding
+   ``housing_records.jsonl``) of {unit_id, case_record, complaint_head} written by
+   ``python -m src.build.housing <raw_dir> --records``. Retail marketplace runs need ``--image-dir`` so
    that image parts are local files.
 3. Requests: ``src.prompts.<setting>.build_request(record, condition)`` (plus the provider
    model ID where the builder takes one).

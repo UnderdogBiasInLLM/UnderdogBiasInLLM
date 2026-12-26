@@ -101,9 +101,11 @@ version control (for example under `data/raw/`, which is git-ignored).
   prints the screening counts of Appendix C.3 and rebuilds the sample.
 - **Divorce property** (`src/build/divorce.py`): `python -m src.build.divorce <raw_dir>
   --out units.csv` rebuilds the claim sample of Appendix C.4 from the annual archives.
-- **Housing**: the sample is identified by the report and complaint-head IDs in
-  `data/derived/units_housing.csv`; the decisions are public on the Housing Ombudsman
-  Service website.
+- **Housing** (`src/build/housing.py`): `python -m src.build.housing <raw_dir> [--units
+  units.csv] [--records housing_records.jsonl]` reads the report pages published by the
+  Housing Ombudsman Service, prints the screening counts of Appendix C.2 and rebuilds the
+  sample and the record of every complaint head. It needs `beautifulsoup4`
+  (`requirements-run.txt`). The repository contains no download script.
 
 `src/prompts/<setting>.py` holds the exact prompt text sent to the models (Chinese for
 the retail marketplace, labor, and divorce property; English for housing).
