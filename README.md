@@ -9,7 +9,10 @@ open-weight model, and fine-tunes it.
 The paper compares large language models' decisions with the institutional outcomes of four
 dispute settings: retail marketplace disputes (VerdictBench), housing complaints
 (Housing Ombudsman Service), labor-service disputes (CPEE), and divorce-property
-disputes (China Judgments Online). No case text is included; see
+disputes (China Judgments Online). The Git repository holds no case text. The source data
+of the four samples is provided separately in the
+[data folder](https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-);
+see [Level 2](#level-2-rebuild-the-samples-and-prompts) and
 [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ## Four levels of replication
@@ -17,7 +20,7 @@ disputes (China Judgments Online). No case text is included; see
 | Level | What it reproduces | Needs |
 |---|---|---|
 | 1. Tables and figures | All tables (main text and appendices), Figure 1, and the numbers reported in the text, from the frozen decisions in this repository | Python only (about 10 seconds) |
-| 2. Samples and prompts | The four constructed samples from the public source data, and the exact prompt of every unit and condition | The source data (`data/download/`) |
+| 2. Samples and prompts | The four constructed samples from the public source data, and the exact prompt of every unit and condition | The source data (the data folder) |
 | 3. Model calls | Re-sending the prompts to the four models and reading their decisions | API keys for the four providers |
 | 4. Post-training experiments | Scoring the pretrained and post-trained Qwen3.5-9B checkpoints (Table 7), and the standard and targeted fine-tuning (Table 9) | A Tinker API key (Table 7); one GPU (48 GB in the paper's runs) and the public Qwen3.5-9B weights (Table 9) |
 
@@ -90,8 +93,25 @@ and exact ties), the fine-tuning splits and held-out test decisions
 
 ## Level 2: rebuild the samples and prompts
 
-Obtain the source data as described in `data/download/<setting>.md` and keep it outside
-version control (for example under `data/raw/`, which is git-ignored).
+The source data used for the paper is in the data folder:
+
+https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-
+
+Download the folder of each setting you want to rebuild and save it under `data/raw/`
+(git-ignored) with the name in the last column, keeping its internal layout. The commands
+below and in Levels 3 and 4 then work as written.
+
+| Setting | In the data folder | Size | Save as |
+|---|---|---:|---|
+| Retail marketplace | `VerdictBench/data/splits2_2.zip.001` … `.031` | 260 GB | `data/raw/marketplace/` |
+| Housing | `HousingOmbudsman/raw_archive_manifest.jsonl` and `HousingOmbudsman/raw/` (18,063 report pages) | 0.9 GB | `data/raw/housing/` |
+| Labor | `CPEE_dataset/CPEE_dataset/train_cpee.json`, `val_cpee.json`, `test_cpee.json` | 0.5 GB | `data/raw/labor/` |
+| Divorce property | `ChineseDivorcePropertyCJO/raw_candidates/<year>.jsonl.gz` (eleven files) | 1.8 GB | `data/raw/divorce/` |
+
+`data/download/<setting>.md` describes each source, its original location, its terms and the
+checks the build applies. The data contains case text and, for the retail marketplace and
+divorce property, personal information of the parties: keep it out of version control and
+do not pass it on (see [DATA_LICENSES.md](DATA_LICENSES.md)).
 
 - **Retail marketplace** (`src/build/marketplace.py`): `build_units(raw_dir)` applies the
   screening chain of Appendix C.1 and returns the sample; `load_records(raw_dir,
@@ -100,7 +120,8 @@ version control (for example under `data/raw/`, which is git-ignored).
 - **Labor** (`src/build/labor.py`): `python -m src.build.labor <raw_dir> [units.csv]`
   prints the screening counts of Appendix C.3 and rebuilds the sample.
 - **Divorce property** (`src/build/divorce.py`): `python -m src.build.divorce <raw_dir>
-  --out units.csv` rebuilds the claim sample of Appendix C.4 from the annual archives.
+  --out units.csv` rebuilds the claim sample of Appendix C.4 from the divorce-related rows
+  in the data folder, or from the annual archives themselves (`data/download/divorce.md`).
 - **Housing** (`src/build/housing.py`): `python -m src.build.housing <raw_dir> [--units
   units.csv] [--records housing_records.jsonl]` reads the report pages published by the
   Housing Ombudsman Service, prints the screening counts of Appendix C.2 and rebuilds the
@@ -258,7 +279,7 @@ frozen ones.
 reproduce.py            Level 1 entry point
 expected/               Values printed in the paper, used by reproduce.py
 data/derived/           Samples: identifiers, institutional outcomes, numeric features
-data/download/          How to obtain each source dataset
+data/download/          Each source dataset: origin, terms, files in the data folder, placement
 decisions/              Frozen model decisions
 posttraining/           Pretrained/post-trained and fine-tuning results
 src/analysis/           Estimators, tables, Figure 1

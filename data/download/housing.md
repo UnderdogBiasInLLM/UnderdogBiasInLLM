@@ -6,16 +6,19 @@ address ends in the report's numeric ID
 (`https://www.housing-ombudsman.org.uk/decisions/<landlord>-<report id>/`). The paper's
 sample was built from the 18,063 report pages available on 8 September 2026.
 
-- This repository does not redistribute the report pages or any report text. It ships the
-  sample's identifiers, recorded findings and numeric features
-  (`data/derived/units_housing.csv`; `unit_id` = `<report id>-head-<NN>`, `cluster_id` =
-  report id) and the code that builds the sample from the pages.
-- This repository contains no download script. Obtain the pages from the publisher in
-  accordance with its terms of use.
+- The Git repository holds no report page or report text. It ships the sample's
+  identifiers, recorded findings and numeric features (`data/derived/units_housing.csv`;
+  `unit_id` = `<report id>-head-<NN>`, `cluster_id` = report id) and the code that builds
+  the sample from the pages.
+- The pages as retrieved on 8 September 2026 are in `HousingOmbudsman/` in the
+  [data folder](https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-):
+  `raw_archive_manifest.jsonl` and `raw/` (18,063 report pages, 0.9 GB). Save the folder as
+  `data/raw/housing/`. They remain subject to the publisher's terms of use.
+- This repository contains no download script.
 
 ## Placement
 
-Put the pages in a folder outside version control, e.g. `data/raw/housing/`, with one
+The pages are in a folder outside version control, e.g. `data/raw/housing/`, with one
 index file:
 
 ```

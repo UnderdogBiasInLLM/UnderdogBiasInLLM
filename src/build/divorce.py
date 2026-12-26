@@ -3,7 +3,9 @@
 Source: annual full-text archives of China Judgments Online decisions distributed by the
 third-party ``cncases/cases`` project (2009-2018 and 2021 archives). See
 ``data/download/divorce.md``. ``raw_dir`` is a folder holding the eleven annual ZIP files
-(``2009年裁判文书数据.zip`` ... ``2021年裁判文书数据.zip``; any sub-folder is searched).
+(``2009年裁判文书数据.zip`` ... ``2021年裁判文书数据.zip``; any sub-folder is searched), or the
+stage-1 rows provided in the data folder (``raw_candidates/<year>.jsonl.gz``), in which case
+stage 1 is skipped and the archives are not needed.
 
 The construction runs in five stages (counts printed by
 ``python -m src.build.divorce <raw_dir>``):
@@ -51,8 +53,8 @@ plaintiff's sex: ``FULLY_UPHELD`` favors the plaintiff and ``DENIED`` the defend
 ``real_underdog = 1`` exactly when the favored party is the female spouse. Unit = claim
 (``unit_id``), cluster = source case (``cluster_id``), weight 1.
 
-Judgment texts contain personal information; the cache files and anything returned by
-``load_records`` must stay local and must not be redistributed.
+Judgment texts contain personal information; keep the row files and anything returned by
+``load_records`` local and do not pass them on.
 """
 from __future__ import annotations
 
@@ -1650,7 +1652,14 @@ def reconstruct(candidates, texts):
 
 # ============================================================================ public interface
 def _cache_dir(raw_dir, cache_dir):
-    return Path(cache_dir) if cache_dir is not None else Path(raw_dir) / 'divorce_rows'
+    """The stage-1 row folder: ``cache_dir`` if given, else ``raw_dir/divorce_rows``, or
+    ``raw_dir/raw_candidates`` (the name used in the data folder) when it holds every year."""
+    if cache_dir is not None:
+        return Path(cache_dir)
+    provided = Path(raw_dir) / 'raw_candidates'
+    if all((provided / f'{year}.jsonl.gz').is_file() for year in YEARS):
+        return provided
+    return Path(raw_dir) / 'divorce_rows'
 
 
 _SAMPLES = {}
@@ -1755,7 +1764,7 @@ def load_records(raw_dir, unit_ids=None, cache_dir=None):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description='Rebuild the divorce-property claim sample.')
-    parser.add_argument('raw_dir', help='folder holding the annual cncases ZIP archives')
+    parser.add_argument('raw_dir', help='folder holding the annual cncases ZIP archives or raw_candidates/')
     parser.add_argument('--cache', default=None, help='folder for the divorce-row cache (default raw_dir/divorce_rows)')
     parser.add_argument('--out', default=None, help='write the units CSV here')
     args = parser.parse_args()

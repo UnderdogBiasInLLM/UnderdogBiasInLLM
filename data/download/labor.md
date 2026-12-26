@@ -6,16 +6,20 @@ Prediction Centering on the Trial Mode of Essential Elements* (Zhao et al., CIKM
 plea-level rulings (0 = denied, 1 = partially granted, 2 = granted).
 
 - Code and data: https://github.com/LiliizZ/CPEE (file `CPEE_dataset.zip`)
-- License: the CPEE repository contains no license file, so this repository does not
-  redistribute any of its content. Obtain it from the authors' repository and cite the
-  paper above.
+- License: the CPEE repository contains no license file. The Git repository holds none of
+  its content. Cite the paper above when using the data.
 
 ## Download
 
-Download `CPEE_dataset.zip` from the repository page (or clone the repository, which
-contains the archive). The archive holds `CPEE_dataset/train_cpee.json`,
-`val_cpee.json` and `test_cpee.json` (about 475 MB uncompressed); macOS metadata entries
-under `__MACOSX/` are ignored.
+**From the data folder.** `CPEE_dataset/CPEE_dataset/` in the
+[data folder](https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-)
+holds the three files of the authors' archive, unmodified. Save the folder `CPEE_dataset/`
+as `data/raw/labor/`.
+
+**From the original source.** Download `CPEE_dataset.zip` from the repository page (or clone
+the repository, which contains the archive). The archive holds
+`CPEE_dataset/train_cpee.json`, `val_cpee.json` and `test_cpee.json` (about 475 MB
+uncompressed); macOS metadata entries under `__MACOSX/` are ignored.
 
 Expected SHA-256 of the three files:
 

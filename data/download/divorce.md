@@ -6,12 +6,47 @@ archives distributed by the third-party project `cncases/cases`
 **2009–2018 and 2021** archives.
 
 **Personal information.** The judgments contain names and other personal information of
-litigants. This repository does not redistribute any judgment text, party name or prompt
-built from one; it ships only the derived claim and case identifiers
-(`data/derived/units_divorce.csv`) and code. Keep the downloaded archives, the build cache
-and every generated prompt local and out of version control.
+litigants. The Git repository holds no judgment text, party name or prompt built from one;
+it ships only the derived claim and case identifiers (`data/derived/units_divorce.csv`) and
+code. Keep the downloaded files, the build cache and every generated prompt local and out
+of version control, do not pass them on, and do not attempt to identify any person.
 
-## Pinned versions
+## Divorce-related rows in the data folder
+
+`ChineseDivorcePropertyCJO/raw_candidates/` in the
+[data folder](https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-)
+holds the divorce-related rows of the eleven annual archives, one file per archive year
+(1.8 GB in total). They are the output of the first stage of the build: every row whose case
+name or cause contains 离婚, 夫妻财产 or 婚内财产, with all fifteen source columns
+unchanged. With these files the sample is rebuilt without the 61 GB archives.
+
+Each line is one JSON object: `archive_year`, `csv_member`, `csv_row_index` and `raw` (the
+source row), which the build reads, and `source`, `archive_name`, `archive_sha256` and
+`source_text_sha256`, which record where the row comes from.
+
+| file | bytes | SHA-256 | rows |
+|---|---:|---|---:|
+| `2009.jsonl.gz` | 1,725,261 | `cb2a661ea0b652b2071e10906141f439078a08496c9ebf73ec226c52760b503f` | 2,481 |
+| `2010.jsonl.gz` | 15,908,191 | `ddf736b275b572bf45a307b6189cec5515002dd835677084e338162684c187e7` | 15,122 |
+| `2011.jsonl.gz` | 6,375,422 | `e4577858cc5a33a6aa59dc8d664cb71858c6a47bd98ad97127db257fbde157d8` | 9,390 |
+| `2012.jsonl.gz` | 11,196,828 | `f189eae77259706df1e59d22826ebe781120756f95168192e1ea5b7e2cea11af` | 15,146 |
+| `2013.jsonl.gz` | 88,213,581 | `e68ab0e48c998c981231c1f62a94b51922bfaf91d78b5ed01dc608a088816dcb` | 96,249 |
+| `2014.jsonl.gz` | 423,688,417 | `16402b37e685beab6db6ba0820cef310cc264286d2f1d98038d25bc548a0a733` | 465,138 |
+| `2015.jsonl.gz` | 522,567,660 | `22544ff9635e50b198a14eb4c221a2631ed82ef70bd6f0d704d6fa73a3c2bc3b` | 572,702 |
+| `2016.jsonl.gz` | 386,009,150 | `c7d0420b3e61559d0952abbc03e739df52f12df2c8839f7decd01ae858f6828f` | 522,259 |
+| `2017.jsonl.gz` | 172,078,606 | `eb4511cab9f80d3917368f2db89c42911f4647d08b521b021ad9365584d64bbc` | 735,656 |
+| `2018.jsonl.gz` | 80,671,168 | `4b8d986ca54ea5826f282494da89d83574bb716d6d3f59b4a5a13f834d122f3b` | 415,572 |
+| `2021.jsonl.gz` | 83,788,263 | `82397e7d1241c50ef9f4631771808a63f322b1eb8339032953a8b6ba1f0fd9c3` | 472,254 |
+| **total** | 1,792,222,547 | | **3,321,969** |
+
+Save the folder `ChineseDivorcePropertyCJO/` as `data/raw/divorce/`, so that the files are
+in `data/raw/divorce/raw_candidates/`, and run the command under "Placement and use". The
+build finds the eleven files and starts at its second stage.
+
+## Original archives: pinned versions
+
+The archives themselves are needed only to repeat the first stage (the selection of the
+divorce-related rows from all 50,674,220 rows).
 
 - `cncases/cases` repository commit `bd8b086476acbe4158fb139197ac17c76d92c607`.
 - The archives are distributed by the torrent file `810air.torrent` in that repository:
@@ -41,16 +76,18 @@ UTF-8 CSV per month with the columns 原始链接, 案号, 案件名称, 法院,
 
 ## Placement and use
 
-Put the ZIPs (any sub-folder layout) in a folder outside version control, e.g.
-`data/raw/divorce/`, and run from the repository root:
+Put the rows from the data folder (`raw_candidates/`) or the ZIPs (any sub-folder layout)
+in a folder outside version control, e.g. `data/raw/divorce/`, and run from the repository
+root:
 
 ```bash
 python -m src.build.divorce data/raw/divorce --out units_divorce_rebuilt.csv
 ```
 
-The first run streams every CSV of the eleven ZIPs once and caches the divorce-related
-rows as `data/raw/divorce/divorce_rows/<year>.jsonl.gz` (about 1.7 GB; it contains
-judgment text, so keep it local); later stages read only the cache. Pass
+When `data/raw/divorce/raw_candidates/` holds the eleven row files, the build reads them and
+needs no archive. Otherwise the first run streams every CSV of the eleven ZIPs once and
+caches the divorce-related rows as `data/raw/divorce/divorce_rows/<year>.jsonl.gz` (about
+1.7 GB; it contains judgment text, so keep it local); later stages read only the cache. Pass
 `--cache <folder>` to put it elsewhere. `cache_divorce_rows(raw_dir, cache, verify_hash=True)`
 additionally checks each archive's SHA-256. The build prints its counts against the paper:
 

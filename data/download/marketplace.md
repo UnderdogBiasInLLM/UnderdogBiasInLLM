@@ -8,20 +8,25 @@ Multi-Agent Simulation Task for E-Commerce Disputes Verdict* (Sun et al., 2026).
 - License: CC BY-NC 4.0. The dataset is gated: request access on the dataset page,
   state your affiliation and intended (non-commercial, academic) use, and wait for
   approval. The terms prohibit commercial use and re-identification of disputants.
-  This repository does not redistribute any of its content.
+  The Git repository holds none of its content.
 
 ## Download
 
-After access is granted, log in with a Hugging Face token and download the dataset
-repository, for example:
+**From the data folder.** `VerdictBench/data/` in the
+[data folder](https://drive.google.com/drive/folders/1EbMhQMsUnQfzkpFTjTLiWiLOxJ9V2_n-)
+holds the 31 archive parts of the release as used for the paper, unmodified. The same terms
+apply to this copy. Save the folder as `data/raw/marketplace/`.
+
+**From the original source.** After access is granted, log in with a Hugging Face token and
+download the dataset repository, for example:
 
 ```bash
 huggingface-cli login
 huggingface-cli download piggi/VerdictBench --repo-type dataset --local-dir <raw_dir>
 ```
 
-The release is about 250 GB: a multipart ZIP archive `data/splits2_2.zip.001`,
-`.002`, ... that wraps a stored inner archive `splits2.zip`. Each dispute is a
+The release is about 260 GB: a multipart ZIP archive `data/splits2_2.zip.001`,
+`.002`, ..., `.031` that wraps a stored inner archive `splits2.zip`. Each dispute is a
 folder `splits2/<split>/<case_id>/` with `case_data.json` and its image (`.png`)
 and video (`.mp4`) attachments.
 
